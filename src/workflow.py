@@ -45,3 +45,16 @@ def process_dispatch_order(
             "estimated_days": quote.estimated_days,
         },
     }
+
+
+def cancel_order(inventory: WarehouseInventory, order_id: str) -> int:
+    """Cancel an order by releasing its reservation.
+
+    Args:
+        inventory: The WarehouseInventory instance managing stock.
+        order_id: Identifier of the order to cancel.
+
+    Returns:
+        The updated available stock after the reservation is released.
+    """
+    return inventory.release(order_id)
