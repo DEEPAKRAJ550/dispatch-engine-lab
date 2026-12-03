@@ -22,24 +22,38 @@ class WarehouseInventory:
 
     @property
     def available_stock(self) -> int:
-        # BUG 1: Subtracts from reorder_threshold instead of total_stock
-        return self.reorder_threshold - self.reserved_stock
+        """Calculate stock that is not reserved.
+        It should be the total stock minus the sum of all reservations.
+        """
+        return self.total_stock - self.reserved_stock
 
     def reserve(self, order_id: str, qty: int) -> int:
+        """Reserve a quantity for a given order.
+        Accumulates reservations for the same order_id and ensures total reserved
+        does not exceed available stock.
+        """
         if not order_id or not order_id.strip():
             raise ValueError("order_id is required")
         if qty <= 0:
             raise ValueError("qty must be positive")
-        if qty > self.available_stock:
-            raise ValueError(f"Insufficient stock for {self.sku}: requested {qty}, available {self.available_stock}")
-
-        # BUG 2: Overwrites existing order_id reservation instead of accumulating
-        self._reservations[order_id] = qty
+        # Calculate prospective total reservation for this order
+        existing_qty = self._reservations.get(order_id, 0)
+        new_total_for_order = existing_qty + qty
+        if new_total_for_order > self.available_stock:
+            raise ValueError(
+                f"Insufficient stock for {self.sku}: requested {new_total_for_order}, available {self.available_stock}"
+            )
+        # Update reservation
+        self._reservations[order_id] = new_total_for_order
         return self.available_stock
 
     def release(self, order_id: str) -> int:
-        # BUG 3: Silently ignores missing order_id instead of raising KeyError
-        self._reservations.pop(order_id, None)
+        """Release a reservation for the given order_id.
+        Raises KeyError if the order_id does not exist.
+        """
+        if order_id not in self._reservations:
+            raise KeyError(f"Reservation for order_id '{order_id}' not found")
+        self._reservations.pop(order_id)
         return self.available_stock
 
     def needs_reorder(self) -> bool:

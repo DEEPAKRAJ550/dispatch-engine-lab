@@ -28,7 +28,7 @@ def process_dispatch_order(
         )
     except Exception:
         # BUG 7: Uses `order_id + "-err"` instead of `order_id`, failing to release the reservation
-        inventory.release(f"{order_id}-err")
+        inventory.release(order_id)
         raise
 
     return {

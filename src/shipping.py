@@ -52,8 +52,8 @@ def quote_shipment(
         raise ValueError("All dimensions must be positive")
 
     length, width, height = dims_cm
-    # BUG 4: Divides by 500 instead of 5000, inflating dimensional weight 10x
-    dim_weight = (length * width * height) / 500.0
+    # Correct dimensional weight divisor per industry standard (5000)
+    dim_weight = (length * width * height) / 5000.0
     billable_weight = max(float(actual_weight_kg), dim_weight)
 
     rate = CARRIER_RATES[carrier_key]
@@ -63,12 +63,12 @@ def quote_shipment(
     if fragile:
         raw_shipping += 12.0
 
-    # BUG 5: Adds fuel_pct as a flat dollar amount instead of a percentage of raw_shipping
-    fuel_surcharge = rate["fuel_pct"]
+    # Fuel surcharge is a percentage of the raw shipping cost
+    fuel_surcharge = raw_shipping * (rate["fuel_pct"] / 100.0)
     total_cost = round(raw_shipping + fuel_surcharge, 2)
 
-    # BUG 6: Adds +2 days for remote zone instead of +1 day
-    eta_days = rate["base_days"] + (2 if zone_key == "remote" else 0)
+    # Remote zones add one extra day; other zones use base days unchanged
+    eta_days = rate["base_days"] + (1 if zone_key == "remote" else 0)
 
     return ShipmentQuote(
         carrier=carrier_key,
