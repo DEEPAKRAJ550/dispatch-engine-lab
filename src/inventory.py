@@ -39,12 +39,15 @@ class WarehouseInventory:
         # Calculate prospective total reservation for this order
         existing_qty = self._reservations.get(order_id, 0)
         new_total_for_order = existing_qty + qty
-        if new_total_for_order > self.available_stock:
+        # Determine the total reserved stock after this reservation would be applied
+        prospective_reserved = self.reserved_stock - existing_qty + new_total_for_order
+        if prospective_reserved > self.total_stock:
             raise ValueError(
-                f"Insufficient stock for {self.sku}: requested {new_total_for_order}, available {self.available_stock}"
+                f"Insufficient stock for {self.sku}: requested {new_total_for_order}, available {self.total_stock - (self.reserved_stock - existing_qty)}"
             )
         # Update reservation
         self._reservations[order_id] = new_total_for_order
+        # Return the new available stock after reservation
         return self.available_stock
 
     def release(self, order_id: str) -> int:
